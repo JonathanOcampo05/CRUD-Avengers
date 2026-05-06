@@ -94,27 +94,6 @@ Luego visita `http://localhost:8000` en tu navegador.
 ![Formulario](screenshots/02-form.png)
 ```
 
-## Uso de Inteligencia Artificial
-
-**Sí, este proyecto fue desarrollado con asistencia de IA.**
-
-- **Modelo utilizado:** Claude (Anthropic) — Claude Opus 4.7 a través de Claude Code
-- **Para qué se usó:**
-  - Generación del esqueleto HTML con Tailwind CDN y configuración del tema
-  - Diseño de la interfaz (glassmorphism, gradientes, animaciones de blobs)
-  - Implementación de la lógica CRUD en JavaScript vanilla
-  - Persistencia con `localStorage` y datos semilla
-  - Sistema de toasts y modal de confirmación
-  - Redacción de este README
-
-**Lo que aporté yo:**
-- Definición del concepto y entidad (Avengers)
-- Decisiones de diseño y estilo (HTML + Tailwind CDN, evitando un look "geométrico básico")
-- Configuración del repositorio remoto y publicación en GitHub
-- Validación funcional en el navegador
-
----
-
 ## Autor
 
 **Jonathan Ocampo** — Estudiante de Administración de Bases de Datos
