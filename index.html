@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRUD Avengers · Iniciativa Vengadores</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Space Grotesk', 'system-ui', 'sans-serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            ink: { 950: '#06060b', 900: '#0c0c14', 800: '#15151f', 700: '#1f1f2c' },
+            ember: { 300: '#ff8585', 400: '#ff6b6b', 500: '#e63946', 600: '#c1121f', 700: '#a30d18' },
+            gold: { 300: '#fde58a', 400: '#f5d061', 500: '#d4a72c' },
+          },
+          animation: {
+            blob: 'blob 14s ease-in-out infinite',
+            fadeup: 'fadeup 0.4s ease-out',
+            'pulse-slow': 'pulseSlow 3s ease-in-out infinite',
+            shimmer: 'shimmer 3s linear infinite',
+          },
+          keyframes: {
+            blob: {
+              '0%, 100%': { transform: 'translate(0,0) scale(1)' },
+              '33%': { transform: 'translate(40px,-30px) scale(1.05)' },
+              '66%': { transform: 'translate(-30px,20px) scale(0.95)' },
+            },
+            fadeup: {
+              '0%': { opacity: 0, transform: 'translateY(12px)' },
+              '100%': { opacity: 1, transform: 'translateY(0)' },
+            },
+            pulseSlow: {
+              '0%, 100%': { opacity: 1 },
+              '50%': { opacity: 0.4 },
+            },
+            shimmer: {
+              '0%': { backgroundPosition: '-200% 0' },
+              '100%': { backgroundPosition: '200% 0' },
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .font-display { font-family: 'Space Grotesk', system-ui, sans-serif; }
+
+    .glass {
+      background: rgba(15, 15, 23, 0.55);
+      backdrop-filter: blur(24px) saturate(140%);
+      -webkit-backdrop-filter: blur(24px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .glass-strong {
+      background: rgba(20, 20, 30, 0.85);
+      backdrop-filter: blur(28px) saturate(160%);
+      -webkit-backdrop-filter: blur(28px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.08); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.16); }
+
+    input:focus, select:focus {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(230, 57, 70, 0.25);
+      border-color: rgba(230, 57, 70, 0.6) !important;
+    }
+    ::selection { background: rgba(230, 57, 70, 0.45); color: white; }
+
+    input[type='number']::-webkit-inner-spin-button,
+    input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type='number'] { -moz-appearance: textfield; }
+
+    .gradient-border { position: relative; }
+    .gradient-border::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(230, 57, 70, 0.5), transparent 35%, transparent 65%, rgba(212, 167, 44, 0.4));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    .shimmer {
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
+      background-size: 200% 100%;
+    }
+
+    select option { background: #15151f; color: #f1f5f9; }
+  </style>
+</head>
+<body class="bg-ink-950 text-slate-100 min-h-screen relative overflow-x-hidden">
+  <!-- Decorative gradient blobs -->
+  <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+    <div class="absolute -top-32 -left-32 w-[600px] h-[600px] bg-ember-600/30 rounded-full blur-3xl animate-blob"></div>
+    <div class="absolute top-1/4 -right-40 w-[700px] h-[700px] bg-blue-700/20 rounded-full blur-3xl animate-blob" style="animation-delay: -5s"></div>
+    <div class="absolute bottom-0 left-1/4 w-[500px] h-[500px] bg-gold-500/10 rounded-full blur-3xl animate-blob" style="animation-delay: -9s"></div>
+  </div>
+
+  <!-- Header -->
+  <header class="container mx-auto px-6 pt-14 pb-10 max-w-7xl">
+    <div class="flex items-center gap-3 mb-6">
+      <div class="relative">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-ember-500 to-ember-700 flex items-center justify-center shadow-lg shadow-ember-500/40 ring-1 ring-white/10">
+          <span class="font-display font-bold text-white text-2xl">A</span>
+        </div>
+        <div class="absolute -inset-2 rounded-2xl bg-gradient-to-br from-ember-500 to-ember-700 blur-xl opacity-40 -z-10"></div>
+      </div>
+      <div class="flex flex-col">
+        <span class="text-[10px] uppercase tracking-[0.4em] text-slate-500 font-semibold">S.H.I.E.L.D · Roster</span>
+        <span class="text-sm text-slate-300 font-medium">Iniciativa Vengadores</span>
+      </div>
+    </div>
+
+    <h1 class="font-display text-5xl md:text-7xl font-bold tracking-tight leading-[1.05]">
+      Sistema de gestión<br />
+      de
+      <span class="bg-gradient-to-r from-ember-400 via-gold-400 to-ember-500 bg-clip-text text-transparent">Vengadores</span>
+    </h1>
+    <p class="text-slate-400 mt-5 text-lg max-w-2xl leading-relaxed">
+      Registra, consulta, edita y da de baja a los héroes más poderosos del universo. Una sola Tierra, un solo equipo.
+    </p>
+  </header>
+
+  <main class="container mx-auto px-6 pb-24 max-w-7xl space-y-8">
+    <!-- Stats grid -->
+    <section class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="glass rounded-2xl p-5 hover:border-white/10 transition-colors">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-[10px] uppercase tracking-[0.2em] text-slate-400 font-semibold">Total</span>
+          <div class="w-8 h-8 rounded-lg bg-slate-700/50 flex items-center justify-center">
+            <svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6 0V4a4 4 0 10-8 0v9.13" /></svg>
+          </div>
+        </div>
+        <div class="font-display text-3xl font-bold" id="stat-total">0</div>
+        <div class="text-xs text-slate-500 mt-1">héroes registrados</div>
+      </div>
+      <div class="glass rounded-2xl p-5 hover:border-white/10 transition-colors">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-[10px] uppercase tracking-[0.2em] text-emerald-400 font-semibold">Activos</span>
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse-slow"></span>
+          </div>
+        </div>
+        <div class="font-display text-3xl font-bold text-emerald-400" id="stat-activos">0</div>
+        <div class="text-xs text-slate-500 mt-1">en servicio</div>
+      </div>
+      <div class="glass rounded-2xl p-5 hover:border-white/10 transition-colors">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-[10px] uppercase tracking-[0.2em] text-amber-400 font-semibold">Retirados</span>
+          <div class="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center">
+            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 12h14M5 16h10" /></svg>
+          </div>
+        </div>
+        <div class="font-display text-3xl font-bold text-amber-400" id="stat-retirados">0</div>
+        <div class="text-xs text-slate-500 mt-1">en reposo</div>
+      </div>
+      <div class="glass rounded-2xl p-5 hover:border-white/10 transition-colors">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-[10px] uppercase tracking-[0.2em] text-rose-400 font-semibold">Caídos</span>
+          <div class="w-8 h-8 rounded-lg bg-rose-500/10 flex items-center justify-center">
+            <svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+          </div>
+        </div>
+        <div class="font-display text-3xl font-bold text-rose-400" id="stat-caidos">0</div>
+        <div class="text-xs text-slate-500 mt-1">en combate</div>
+      </div>
+    </section>
+
+    <!-- Form -->
+    <section class="glass rounded-3xl p-6 md:p-10 shadow-2xl shadow-black/40 gradient-border">
+      <div class="flex items-start justify-between mb-8 flex-wrap gap-4">
+        <div>
+          <div class="flex items-center gap-2 mb-2">
+            <span class="w-2 h-2 rounded-full bg-ember-500 animate-pulse-slow"></span>
+            <span class="text-xs uppercase tracking-[0.25em] text-ember-400 font-semibold" id="form-mode">Reclutamiento</span>
+          </div>
+          <h2 class="font-display text-2xl md:text-3xl font-bold" id="form-title">Reclutar nuevo héroe</h2>
+          <p class="text-slate-400 text-sm mt-1" id="form-subtitle">Completa el dossier del candidato para añadirlo al roster.</p>
+        </div>
+      </div>
+
+      <form id="hero-form" class="space-y-6">
+        <input type="hidden" id="hero-id" />
+
+        <div class="grid md:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-[0.15em] mb-2" for="nombre">Nombre del héroe</label>
+            <input type="text" id="nombre" required maxlength="60" placeholder="Iron Man"
+              class="w-full bg-ink-800/60 border border-white/5 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-600 transition-all" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-[0.15em] mb-2" for="identidad">Identidad real</label>
+            <input type="text" id="identidad" required maxlength="60" placeholder="Tony Stark"
+              class="w-full bg-ink-800/60 border border-white/5 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-600 transition-all" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-[0.15em] mb-2" for="poder">Poder o habilidad principal</label>
+            <input type="text" id="poder" required maxlength="80" placeholder="Armadura tecnológica de combate"
+              class="w-full bg-ink-800/60 border border-white/5 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-600 transition-all" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-[0.15em] mb-2" for="anio">Primera aparición (año)</label>
+            <input type="number" id="anio" required min="1939" max="2100" placeholder="1963"
+              class="w-full bg-ink-800/60 border border-white/5 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-600 transition-all" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-[0.15em] mb-2" for="estado">Estado en S.H.I.E.L.D</label>
+            <select id="estado" required
+              class="w-full bg-ink-800/60 border border-white/5 rounded-xl px-4 py-3 text-slate-100 transition-all">
+              <option value="" disabled selected>Selecciona un estado...</option>
+              <option value="Activo">Activo · en servicio</option>
+              <option value="Retirado">Retirado · en reposo</option>
+              <option value="Caído">Caído · en combate</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-3 pt-2">
+          <button type="submit" id="submit-btn"
+            class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-ember-500 to-ember-600 hover:from-ember-400 hover:to-ember-500 text-white font-semibold shadow-lg shadow-ember-500/30 hover:shadow-ember-500/50 transition-all hover:-translate-y-0.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+            <span id="submit-text">Reclutar héroe</span>
+          </button>
+          <button type="button" id="cancel-btn" hidden
+            class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 font-semibold border border-white/10 transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+            Cancelar
+          </button>
+          <button type="reset"
+            class="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-slate-400 hover:text-slate-200 font-medium transition-colors">
+            Limpiar formulario
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- List -->
+    <section class="glass rounded-3xl p-6 md:p-10 shadow-2xl shadow-black/40">
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+        <div>
+          <h2 class="font-display text-2xl md:text-3xl font-bold">Roster activo</h2>
+          <p class="text-slate-400 text-sm mt-1">Lista completa de héroes registrados en la base de datos local.</p>
+        </div>
+        <div class="relative w-full md:w-80">
+          <svg class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+          <input type="search" id="search" placeholder="Buscar héroe, identidad o poder..."
+            class="w-full bg-ink-800/60 border border-white/5 rounded-xl pl-11 pr-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 transition-all" />
+        </div>
+      </div>
+
+      <div id="hero-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+      <div id="empty-state" class="hidden text-center py-16">
+        <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-ember-500/10 mb-4 ring-1 ring-ember-500/20">
+          <svg class="w-10 h-10 text-ember-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6 0V4a4 4 0 10-8 0v9.13" /></svg>
+        </div>
+        <h3 class="font-display text-xl font-bold mb-1">No hay héroes en el roster</h3>
+        <p class="text-slate-400 text-sm">Recluta al primer Vengador usando el formulario de arriba.</p>
+      </div>
+
+      <div id="no-results" class="hidden text-center py-16">
+        <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-slate-500/10 mb-4">
+          <svg class="w-10 h-10 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+        </div>
+        <h3 class="font-display text-xl font-bold mb-1">Sin coincidencias</h3>
+        <p class="text-slate-400 text-sm">Ningún héroe coincide con tu búsqueda.</p>
+      </div>
+    </section>
+
+    <footer class="text-center pt-8">
+      <p class="text-slate-600 text-xs">Iniciativa Vengadores · 2026 · Persistencia local con LocalStorage</p>
+    </footer>
+  </main>
+
+  <!-- Confirm modal -->
+  <div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="glass-strong rounded-3xl p-8 max-w-md w-full shadow-2xl animate-fadeup">
+      <div class="w-14 h-14 rounded-2xl bg-rose-500/15 flex items-center justify-center mb-5 ring-1 ring-rose-500/30">
+        <svg class="w-7 h-7 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+      </div>
+      <h3 class="font-display text-2xl font-bold mb-2">¿Dar de baja al héroe?</h3>
+      <p class="text-slate-400 text-sm mb-6" id="modal-text">Esta acción eliminará permanentemente al héroe del roster.</p>
+      <div class="flex gap-3 justify-end">
+        <button id="modal-cancel" class="px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 font-medium transition-colors">Cancelar</button>
+        <button id="modal-confirm" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-rose-600 hover:from-rose-400 hover:to-rose-500 text-white font-semibold shadow-lg shadow-rose-500/30 transition-all">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 pointer-events-none flex flex-col items-end"></div>
+
+  <script>
+    // ============ CRUD AVENGERS ============
+    const STORAGE_KEY = 'crud-avengers-v1';
+    let heroes = [];
+    let editId = null;
+    let pendingDelete = null;
+
+    const $ = (id) => document.getElementById(id);
+    const form = $('hero-form');
+    const grid = $('hero-grid');
+
+    function loadHeroes() {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        try { heroes = JSON.parse(stored); }
+        catch { heroes = []; }
+      } else {
+        heroes = [
+          { id: uid(), nombre: 'Iron Man', identidad: 'Tony Stark', poder: 'Armadura tecnológica de combate', anio: 1963, estado: 'Caído' },
+          { id: uid(), nombre: 'Capitán América', identidad: 'Steve Rogers', poder: 'Suero del super soldado y escudo de vibranium', anio: 1941, estado: 'Retirado' },
+          { id: uid(), nombre: 'Thor', identidad: 'Thor Odinson', poder: 'Dios del trueno, manejo del Mjölnir', anio: 1962, estado: 'Activo' },
+          { id: uid(), nombre: 'Black Widow', identidad: 'Natasha Romanoff', poder: 'Espionaje y artes marciales avanzadas', anio: 1964, estado: 'Caído' },
+          { id: uid(), nombre: 'Hulk', identidad: 'Bruce Banner', poder: 'Fuerza y resistencia sobrehumana', anio: 1962, estado: 'Activo' },
+          { id: uid(), nombre: 'Spider-Man', identidad: 'Peter Parker', poder: 'Agilidad arácnida y sentido arácnido', anio: 1962, estado: 'Activo' },
+        ];
+        save();
+      }
+    }
+
+    function uid() {
+      return (crypto && crypto.randomUUID) ? crypto.randomUUID() : 'id-' + Math.random().toString(36).slice(2) + Date.now();
+    }
+    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(heroes)); }
+
+    function getInitials(nombre) {
+      return nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+    }
+    function colorFromName(nombre) {
+      let h = 0;
+      for (let i = 0; i < nombre.length; i++) h = nombre.charCodeAt(i) + ((h << 5) - h);
+      const hue1 = Math.abs(h) % 360;
+      const hue2 = (hue1 + 45) % 360;
+      return `linear-gradient(135deg, hsl(${hue1}, 72%, 55%), hsl(${hue2}, 78%, 42%))`;
+    }
+    function statusBadge(estado) {
+      const map = {
+        Activo:    { cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', dot: 'bg-emerald-400' },
+        Retirado:  { cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30',       dot: 'bg-amber-400' },
+        Caído:     { cls: 'bg-rose-500/15 text-rose-300 border-rose-500/30',          dot: 'bg-rose-400' },
+      };
+      const s = map[estado] || map.Activo;
+      return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border ${s.cls} text-xs font-medium">
+        <span class="w-1.5 h-1.5 rounded-full ${s.dot}"></span>${estado}
+      </span>`;
+    }
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function render(filter = '') {
+      const q = filter.trim().toLowerCase();
+      const filtered = q
+        ? heroes.filter((h) =>
+            h.nombre.toLowerCase().includes(q) ||
+            h.identidad.toLowerCase().includes(q) ||
+            h.poder.toLowerCase().includes(q))
+        : heroes;
+
+      $('stat-total').textContent = heroes.length;
+      $('stat-activos').textContent = heroes.filter((h) => h.estado === 'Activo').length;
+      $('stat-retirados').textContent = heroes.filter((h) => h.estado === 'Retirado').length;
+      $('stat-caidos').textContent = heroes.filter((h) => h.estado === 'Caído').length;
+
+      $('empty-state').classList.toggle('hidden', heroes.length > 0);
+      $('no-results').classList.toggle('hidden', !(heroes.length > 0 && filtered.length === 0));
+      grid.classList.toggle('hidden', filtered.length === 0);
+
+      grid.innerHTML = filtered
+        .map(
+          (h, i) => `
+        <article class="hero-card glass rounded-2xl p-5 transition-all hover:-translate-y-1 hover:shadow-2xl hover:shadow-ember-500/10 hover:border-white/15 animate-fadeup" style="animation-delay:${i * 30}ms">
+          <div class="flex items-start gap-4 mb-4">
+            <div class="w-14 h-14 rounded-xl flex items-center justify-center font-display font-bold text-lg text-white shadow-lg flex-shrink-0 ring-1 ring-white/10" style="background:${colorFromName(h.nombre)}">
+              ${getInitials(h.nombre)}
+            </div>
+            <div class="min-w-0 flex-1">
+              <h3 class="font-display font-bold text-lg leading-tight truncate" title="${escapeHtml(h.nombre)}">${escapeHtml(h.nombre)}</h3>
+              <p class="text-slate-400 text-sm truncate" title="${escapeHtml(h.identidad)}">${escapeHtml(h.identidad)}</p>
+            </div>
+          </div>
+          <div class="space-y-2.5 mb-4 text-sm">
+            <div class="flex items-start gap-2 text-slate-300">
+              <svg class="w-4 h-4 text-ember-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              <span class="leading-snug">${escapeHtml(h.poder)}</span>
+            </div>
+            <div class="flex items-center gap-2 text-slate-400">
+              <svg class="w-4 h-4 text-gold-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              <span class="text-xs">Primera aparición · <span class="text-slate-200 font-semibold">${h.anio}</span></span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-4 border-t border-white/5">
+            ${statusBadge(h.estado)}
+            <div class="flex gap-1">
+              <button data-edit="${h.id}" class="w-9 h-9 rounded-lg hover:bg-blue-500/10 flex items-center justify-center text-slate-400 hover:text-blue-300 transition-colors" title="Editar">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+              </button>
+              <button data-delete="${h.id}" class="w-9 h-9 rounded-lg hover:bg-rose-500/15 flex items-center justify-center text-slate-400 hover:text-rose-300 transition-colors" title="Eliminar">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </div>
+          </div>
+        </article>`
+        )
+        .join('');
+    }
+
+    // ============ TOASTS ============
+    function toast(msg, type = 'success') {
+      const styles = {
+        success: { grad: 'from-emerald-500 to-emerald-600', icon: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' },
+        info:    { grad: 'from-blue-500 to-blue-600',       icon: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>' },
+        error:   { grad: 'from-rose-500 to-rose-600',       icon: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m14 0H5"/></svg>' },
+      };
+      const s = styles[type] || styles.success;
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-gradient-to-r ${s.grad} text-white shadow-2xl shadow-black/40 animate-fadeup`;
+      el.innerHTML = `${s.icon}<span class="text-sm font-medium">${escapeHtml(msg)}</span>`;
+      $('toast').appendChild(el);
+      setTimeout(() => {
+        el.style.transition = 'opacity .3s, transform .3s';
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 350);
+      }, 2500);
+    }
+
+    // ============ FORM ============
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const data = {
+        nombre: $('nombre').value.trim(),
+        identidad: $('identidad').value.trim(),
+        poder: $('poder').value.trim(),
+        anio: parseInt($('anio').value, 10),
+        estado: $('estado').value,
+      };
+      if (!data.nombre || !data.identidad || !data.poder || !data.anio || !data.estado) {
+        toast('Completa todos los campos', 'error');
+        return;
+      }
+      if (editId) {
+        const idx = heroes.findIndex((h) => h.id === editId);
+        if (idx > -1) heroes[idx] = { ...heroes[idx], ...data };
+        toast(`${data.nombre} actualizado correctamente`, 'info');
+        exitEditMode();
+      } else {
+        heroes.unshift({ id: uid(), ...data });
+        toast(`${data.nombre} se ha unido al roster`, 'success');
+      }
+      save();
+      form.reset();
+      $('search').value = '';
+      render();
+    });
+
+    // ============ GRID ACTIONS ============
+    grid.addEventListener('click', (e) => {
+      const editBtn = e.target.closest('[data-edit]');
+      const delBtn = e.target.closest('[data-delete]');
+      if (editBtn) startEdit(editBtn.dataset.edit);
+      if (delBtn) askDelete(delBtn.dataset.delete);
+    });
+
+    function startEdit(id) {
+      const h = heroes.find((x) => x.id === id);
+      if (!h) return;
+      editId = id;
+      $('hero-id').value = id;
+      $('nombre').value = h.nombre;
+      $('identidad').value = h.identidad;
+      $('poder').value = h.poder;
+      $('anio').value = h.anio;
+      $('estado').value = h.estado;
+      $('form-title').textContent = `Editando: ${h.nombre}`;
+      $('form-mode').textContent = 'Edición';
+      $('form-subtitle').textContent = 'Actualiza los datos del dossier del héroe.';
+      $('submit-text').textContent = 'Guardar cambios';
+      $('cancel-btn').hidden = false;
+      window.scrollTo({ top: 280, behavior: 'smooth' });
+    }
+    function exitEditMode() {
+      editId = null;
+      $('hero-id').value = '';
+      $('form-title').textContent = 'Reclutar nuevo héroe';
+      $('form-mode').textContent = 'Reclutamiento';
+      $('form-subtitle').textContent = 'Completa el dossier del candidato para añadirlo al roster.';
+      $('submit-text').textContent = 'Reclutar héroe';
+      $('cancel-btn').hidden = true;
+    }
+    $('cancel-btn').addEventListener('click', () => {
+      exitEditMode();
+      form.reset();
+    });
+
+    // ============ DELETE MODAL ============
+    function askDelete(id) {
+      const h = heroes.find((x) => x.id === id);
+      if (!h) return;
+      pendingDelete = id;
+      $('modal-text').textContent = `Esta acción eliminará permanentemente a ${h.nombre} del roster.`;
+      $('modal').classList.remove('hidden');
+      $('modal').classList.add('flex');
+    }
+    function closeModal() {
+      pendingDelete = null;
+      $('modal').classList.add('hidden');
+      $('modal').classList.remove('flex');
+    }
+    $('modal-cancel').addEventListener('click', closeModal);
+    $('modal').addEventListener('click', (e) => { if (e.target === $('modal')) closeModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+    $('modal-confirm').addEventListener('click', () => {
+      if (!pendingDelete) return;
+      const h = heroes.find((x) => x.id === pendingDelete);
+      heroes = heroes.filter((x) => x.id !== pendingDelete);
+      save();
+      render($('search').value);
+      toast(`${h?.nombre || 'Héroe'} eliminado del roster`, 'error');
+      if (editId === pendingDelete) { exitEditMode(); form.reset(); }
+      closeModal();
+    });
+
+    // ============ SEARCH ============
+    $('search').addEventListener('input', (e) => render(e.target.value));
+
+    // ============ INIT ============
+    loadHeroes();
+    render();
+  </script>
+</body>
+</html>
